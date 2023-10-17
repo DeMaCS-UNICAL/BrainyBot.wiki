@@ -89,26 +89,26 @@
 <img src="https://github.com/DeMaCS-UNICAL/BrainyBot/blob/87b20d10be45dd3569c0ad270cc19d8c09798aca/images/Sense-Think-Act.png"/>
 <!-- ![product-screenshot] -->
 
-BrainyBot is a delta robot capable of
+BrainyBot was born as a framework to make a delta robot capable of
 playing match-3 games and ball-sorting puzzles by acting on
-mobile phones. The robot recognizes objects of different colors
+mobile phones. As today, the framework can be used in a headless mode, where no physical robot is needed.
+The framework recognizes objects of different colors
 and shapes through a vision module, is capable of making
 strategic decisions based on declarative models of the game’s
-rules and of the game playing strategy, and features an effector
-that execute moves on physical devices.
+rules and of the game playing strategy, and can execute moves on physical or virtual devices. 
 Our solution integrates multiple AI methods, including vision
 processing and answer set programming. Helpful and
 reusable infrastructure is provided: the vision task is facilitated,
-while robot motion control is inherently simplified by
-the usage of a delta robot layout. The figure above shows the 
+while actuation is facilitated either on robot motion control using a delta robot layout, or acting directly on the device at hand via ADB commands. The figure above shows the 
 operating workflow of an instance of a BrainyBot.
+
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### How it works
 
 The main hardware parts of a BrainyBot are a mobile device PH,
-a computer C and the robotic effector E controlled using an Arduino board. 
+a computer C and, optionally, the robotic effector E controlled using an Arduino board. 
 Software components are placed respectively on PH or on C, 
 which in turn controls all the parts of the system. 
 A game G of choice runs on PH. BrainyBot cyclically processes information taken
@@ -137,11 +137,12 @@ This is a list of prerequisites for using the project:
 * **PH**: an Android mobile phone. This is the device where the game will be physically played on. In order to take screenshots from PH, there are two alternatives:
   * Install our ScreenshotServer application. You can find a pre-built apk for the ScreenshotServer in the ScreenshotServer folder. Just push it to PH, install it and start the server. Take note of the value of PH IP address.
   * Put PH in developer mode and connect it to the Linux host C. Screenshots will be taken via ADB commands.
-* **TP**: an assembled Tapsterbot. This robotic arm can programmatically perform actions on a given touch screen (taps, swipes, etc.)
 * **C**: a Linux host. The Linux host will host the Tapsterbot server commanding the robot, will collect screenshots from PH and run the AI module.
+* **TP(Optional)**: an assembled Tapsterbot. This robotic arm can programmatically perform actions on a given touch screen (taps, swipes, etc.). If PH is in developer mode, one can switch to the headless mode that does not require TP.
 
 * npm: https://docs.npmjs.com/downloading-and-installing-node-js-and-npm 
 * pipenv: https://pypi.org/project/pipenv/
+* ADB: https://developer.android.com/tools/adb
 
 
 ### Installation and set up 
@@ -149,7 +150,7 @@ This is a list of prerequisites for using the project:
 You will need to set up some modules which are briefly described next:
 
 
-## ScreenshotServer or ADB
+## Sensing: ScreenshotServer or ADB
 
 The ScreenshotServer is an Android application which opens an HTTP server on PH. You can manually HTTP GET screenshots on demand from the Screenshotserver this way:
 
@@ -163,6 +164,12 @@ Alternatively, you can put PH in developer mode and connect it to the Linux host
 
 The two ways of getting screenshots can be selected by changing the USE_ADB variable in the Brain/AI/src/constants.py file (default: USE_ADB=True). 
 
+## Acting
+The acting step can be implemented in two distinct ways:
+* using a Tapsterbot (details in the following);
+* using ADB to act directly on the devices without external actuators. In this case, connect PH to C via USB and start up the server as
+    npm start -- --hardware=headless.
+
 ## Tapsterbot
 
 The robotic arm needs to be 3D-printed and assembled as described in several tutorials online like: https://www.instructables.com/Tapsterbot-20-Servo-Arm-Assembly/. **The design we opted for, is Tapster-2 whose 3D models can be found in the tappy-client/hardware/tapster-2 folder.**
@@ -174,7 +181,7 @@ Calibration and testing of the robot can be done by following the installation g
 
 ## Tappy server 
 
-You find a fork of the tappy project under the tappy-server submodule. The Tappy server is expected to run on some system on port 80. The `config.js` file under the `tappy-server` folder allows to customize the listening port and other physical parameters of the robot.
+You find a fork of the tappy project under the tappy-server submodule. The Tappy server is expected to run on some system on port 8000. The `config.js` file under the `tappy-server` folder allows to customize the listening port and other physical parameters of the robot.
 Recall you can use `nvm` for managing the required node.js version, (currently it is needed node 16.*).
 If your current user has no access rights to serial ports, recall to use `sudo npm start` when starting the tappy server instead of a plain `npm start`, and ensure the correct version of node is available also under sudo privileges (the default node might differ when sudo-ing).
 
@@ -220,7 +227,7 @@ install the server contained in that folder (tested with node.js lts/gallium (16
 
 
 <!-- USAGE EXAMPLES -->
-## Usage
+## Using already implemented games
 These are the steps to follow to use and make the project work properly:
 
 1. Open two terminal windows, T1 and T2.
@@ -228,10 +235,11 @@ These are the steps to follow to use and make the project work properly:
 2. Ensure the robot is connected via USB to C, and on T1 navigate to the `tappy-server` folder 
 and issue the following command:
    ```sh
-    sudo npm start
+    sudo npm start [-- --hardware=headless]
    ```
+   The **--hardware** option allows to switch to the headless implementation: make sure to enable developer options on PH in this case.  
    Write down the IP and port address of the Linux host server C. 
-   You can also perform PH display calibration at this point. Depending on the size of your PH, it could be necessary to adjust the min z value in config.js. Remember to refresh the calibration page in your browser whenever restarting the server.
+   If you opted for the physical robot, you can also perform PH display calibration at this point. Depending on the size of your PH, it could be necessary to adjust the min z value in config.js. Remember to refresh the calibration page in your browser whenever restarting the server.
    For more information check the official repository for the Tappy Server Module: 
    https://github.com/DeMaCS-UNICAL/tappy-original/
 
@@ -286,10 +294,37 @@ For more examples, please refer to the [Documentation](https://github.com/DeMaCS
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Implementing you own game AI workflow
 In order to facilitate tests and debugging you can use other options for the main.py script:
-   * `-dV/--debugVision` enable debugging on the vision phase;
-   * `-t/--test image_prefix` will perform accuracy tests on the vision phase, it will look for images located in the default screenshot folder and whose name starts with "image_prefix";
-   * `-s/--screenshot image_name` will perform vision recognition on the image named "image_name" and located in the default screenshot folder. 
+   * `-dV/--debugVision` enable debugging on the vision phase and can be combined with
+      * `-t/--test image_prefix` will perform accuracy tests on the vision phase, it will look for images located in the default screenshot folder and whose name starts with **image_prefix**;
+      * `-s/--screenshot image_name` will perform vision recognition on the image named **image_name** and located in the default screenshot folder. 
+Concerning the vision phase, you can easly recognize balls or template images by mean of our **objectsFinder** module. 
+Then, you can abstract the information obtained using the **abstraction** module to identify stacks and grids of objects in the level. Currently, grids abstraction supports only vertical and horizontal connections between elements. 
+### Vision: objectsFinder module
+    ObjectsFinder(screenshot_path,color=None,debug=False,threshold=0.8)
+In order to create a new objectsFinder's instance you need the screenshot path. Optionally, you can choose a color conversion to apply when loading the image (like cv2.COLOR_BGR2RBG) and a threshold that will be used in the template matching function (see below).
+
+    find_circles(balls_min_distance, balls_min_radius, balls_max_radius)
+The ObjectsFinder allows to identify circles (balls) in the screenshot: you need to specify the minimum distance between balls and the minimum and max radius of the circles to be searched.
+
+    find_one_among(elements_to_find:{}, request_regmax=True)
+    find_one_among_gray_scale(elements_to_find:{}, request_regmax:True)
+    find_all(elements_to_find:{}, request_regmax=True)
+    find_all_gray_scale(elements_to_find:{}, request_regmax:True)
+Concerning the template images search, you can search either for a specific template, or one among a number of templates or for all the templates provided possibly on the gray-scaled image.
+All search functions of the ObjectsFinder but the "find_all" return a list of identified objects. The "find_all" functions return a dictionary where for each template matched there is a list of objects found. At this point, there could still be some false positive matches that can be cleared by the abstraction module. 
+
+### Abstraction: abstraction module
+    Stack(elements: list,tolerance=50,max_distance=150, min_number_elements=4)
+The objects identified by the ObjectsFinder can be abstracted either in stacks or grids.
+The Stack function needs a list of elements to be separeted into stacks. Some configuration property can be specified: the maximum (vertical) distance between elements of the same stack, the minimum number of elements contained in the same stack and the horizontal tolerance for element in the same stack. This function returns a list of stack where false positive matches have been removed.
+
+    ToGraph(elements:dict, distance:())
+The ToGraph function needs a dictionary of elements where the keys are the labels of the nodes in the graph and the values corresponds to the coordinates of the node itself. You can specify which are the distances on both vertical and horizontal axis for each element in the grid. This function returns an ObjectGraph.
+
+### Thinking
+For each object type in the game that you need to use in your ASP program, you need to create a class that extends the **Predicate** class with a global field **predicate_name** whose value is the name of the predicate that will be used in the ASP encoding. The super class needs to be initialized with the names of the instance-fields to be serialized: for those instance-fields the class needs to expose getters and setters. You can look at the **AI.src.ball_sort.dlvsolution.helpers.Color** class as an example. For further details, please check the EmbASP documentation.
 
 <!-- CONTRIBUTING -->
 ## Contributing
